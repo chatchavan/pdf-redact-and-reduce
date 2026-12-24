@@ -191,8 +191,11 @@ def test_reduce_flow(window, tmp_path):
     assert len(window.reduce_panel.selected()) == 1
     click(window.after, 400, 100, Qt.KeyboardModifier.ControlModifier)
     assert len(window.reduce_panel.selected()) == 2
-    window.reduce_panel.slider.setValue(40)
+    old = window.after._picture.pixmap().toImage()
+    window.reduce_panel.slider.setValue(5)
     settle(window)
+    assert window.after._picture.pixmap().toImage() != old
+    assert window.before._picture.pixmap().toImage() == old
     assert len(window.doc.results) == 2
     window.reduce_panel.tree.selectAll()
     window.reduce_panel.slider.setValue(30)

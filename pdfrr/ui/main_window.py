@@ -192,7 +192,7 @@ class MainWindow(QMainWindow):
 
     def _build_side(self) -> QWidget:
         side = QWidget()
-        side.setFixedWidth(350)
+        side.setFixedWidth(380)
         lay = QVBoxLayout(side)
         lay.setContentsMargins(0, 0, 0, 0)
         self.redact_panel = RedactPanel(self.settings)
@@ -523,7 +523,8 @@ class MainWindow(QMainWindow):
             self.reduce_panel.tree.viewport().update()
         if self.pno in d.items[key].pages and self.mode == REDUCE and not any(
                 self.pno in d.items[k].pages for k in stale if k != key):
-            self.after.set_page(d.preview.doc.reload_page(d.preview.doc[self.pno]))
+            self.after.release_page()  # MuPDF would hand out the same page, with the old images
+            self.after.set_page(d.preview.doc[self.pno])
         self._restyle_outlines()
         self._describe_selection()
         self._update_save()

@@ -4,6 +4,9 @@ threads at once, and the window should stay responsive."""
 from __future__ import annotations
 
 import multiprocessing
+import os
+import threading
+import time
 from collections.abc import Callable
 from concurrent.futures import Future, ProcessPoolExecutor
 
@@ -12,6 +15,18 @@ from PySide6.QtCore import QObject, QTimer
 from pdfrr.engine import build
 
 INLINE = False  # tests: run at once, in this process
+
+
+def _end_with_parent() -> None:
+    """If the app is killed, its worker must not stay behind."""
+    parent = os.getppid()
+
+    def watch() -> None:
+        while os.getppid() == parent:
+            time.sleep(1)
+        os._exit(0)
+
+    threading.Thread(target=watch, daemon=True).start()
 
 
 def do_build(job: build.Job):
@@ -40,7 +55,8 @@ class Worker(QObject):
                 done(result)
             return
         if self._pool is None:
-            self._pool = ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn"))
+            self._pool = ProcessPoolExecutor(
+                1, mp_context=multiprocessing.get_context("spawn"), initializer=_end_with_parent)
         try:
             future = self._pool.submit(func, arg)
         except Exception as exc:  # noqa: BLE001 - e.g. the process was killed

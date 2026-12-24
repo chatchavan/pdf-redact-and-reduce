@@ -42,6 +42,9 @@ class PageView(QGraphicsView):
         self.scene().setSceneRect(QRectF(0, 0, page.rect.width, page.rect.height))
         self.render_page()
 
+    def release_page(self) -> None:
+        self._page = None
+
     def _wanted_scale(self) -> float:
         assert self._page is not None
         long_side = max(self._page.rect.width, self._page.rect.height, 1)

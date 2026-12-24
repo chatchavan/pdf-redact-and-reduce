@@ -230,6 +230,8 @@ class ReducePanel(QWidget):
         self.tree.setSortingEnabled(True)
         self.tree.sortByColumn(3, Qt.SortOrder.DescendingOrder)
         self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.tree.header().setStretchLastSection(True)
+        self.tree.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.tree.itemSelectionChanged.connect(self.selection_changed)
         self.tree.itemClicked.connect(lambda row, _: self.activated.emit(row.data(0, Qt.ItemDataRole.UserRole + 1)))
         root.addWidget(self.tree, 1)
