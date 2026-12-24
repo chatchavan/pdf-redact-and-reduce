@@ -17,6 +17,7 @@ Python 3.14 with uv, PySide6, pikepdf (content streams), PyMuPDF (rendering, tex
 - Tests: `.venv/bin/python -m pytest -q` (offscreen)
 - After any change to `cut.py`, `fonts.py` or `images.py`: `.venv/bin/python scripts/stress.py <real PDFs>`. It redacts random areas and compares pixels. `DIFF` lines on scans' crops are half-pixel shifts; look at the rest with `--save DIR`.
 - Build: `QUIET=1 "./Ω build PDF Redact and Reduce.command"`, then `.venv/bin/python scripts/built_app_test.py` (offscreen).
+- Manual checks (done by the user): `docs-dev/to-test.md`. Add steps there for new UI.
 - Never take the user's focus when testing: don't start the app with `open` or `main.py` on screen.
 
 ## Things that bit
