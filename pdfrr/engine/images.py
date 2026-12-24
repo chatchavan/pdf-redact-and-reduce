@@ -39,8 +39,22 @@ class Pixels:
 
 @dataclass
 class Encoded:
+    """Plain Python values only (names as "/Name" strings), so that results
+    can be sent to the worker process; `pdf_value` turns them into PDF ones."""
     data: bytes
     keys: dict  # Filter, DecodeParms, BitsPerComponent, Width, Height (and ColorSpace)
+
+
+def pdf_value(v):
+    if isinstance(v, str):
+        return Name(v)
+    if isinstance(v, bytes):
+        return pikepdf.String(v)
+    if isinstance(v, dict):
+        return pikepdf.Dictionary({f"/{k}": pdf_value(x) for k, x in v.items()})
+    if isinstance(v, list):
+        return pikepdf.Array([pdf_value(x) for x in v])
+    return v
 
 
 def jpeg_quality(data: bytes) -> int:
@@ -126,8 +140,8 @@ def encode_jpeg(data: np.ndarray, quality: int) -> Encoded:
     im.save(buf, "JPEG", quality=quality, optimize=True, progressive=False,
             subsampling=0 if quality >= 90 else 2)
     return Encoded(buf.getvalue(), dict(
-        Filter=Name.DCTDecode, BitsPerComponent=8, Width=im.width, Height=im.height,
-        ColorSpace=Name.DeviceGray if im.mode == "L" else Name.DeviceRGB))
+        Filter="/DCTDecode", BitsPerComponent=8, Width=im.width, Height=im.height,
+        ColorSpace="/DeviceGray" if im.mode == "L" else "/DeviceRGB"))
 
 
 def _png_idat(im: Image.Image) -> bytes:
@@ -145,14 +159,14 @@ def _png_idat(im: Image.Image) -> bytes:
 
 def _flate(im: Image.Image, colours: int, bits: int, space) -> Encoded:
     return Encoded(_png_idat(im), dict(
-        Filter=Name.FlateDecode, BitsPerComponent=bits, Width=im.width, Height=im.height, ColorSpace=space,
-        DecodeParms=pikepdf.Dictionary(Predictor=15, Colors=colours, BitsPerComponent=bits, Columns=im.width)))
+        Filter="/FlateDecode", BitsPerComponent=bits, Width=im.width, Height=im.height, ColorSpace=space,
+        DecodeParms=dict(Predictor=15, Colors=colours, BitsPerComponent=bits, Columns=im.width)))
 
 
 def encode_flate(data: np.ndarray) -> Encoded:
     im = Image.fromarray(data)
     gray = im.mode == "L"
-    return _flate(im, 1 if gray else 3, 8, Name.DeviceGray if gray else Name.DeviceRGB)
+    return _flate(im, 1 if gray else 3, 8, "/DeviceGray" if gray else "/DeviceRGB")
 
 
 def encode_palette(im: Image.Image, colours: int = 256) -> tuple[Encoded, np.ndarray]:
@@ -161,7 +175,7 @@ def encode_palette(im: Image.Image, colours: int = 256) -> tuple[Encoded, np.nda
     table = bytes(pal.getpalette("RGB") or b"")[: 768]
     n = len(table) // 3
     index = np.asarray(pal)
-    space = pikepdf.Array([Name.Indexed, Name.DeviceRGB, n - 1, pikepdf.String(table)])
+    space = ["/Indexed", "/DeviceRGB", n - 1, table]
     enc = _flate(Image.fromarray(index), 1, 8, space)
     return enc, np.frombuffer(table, np.uint8).reshape(n, 3)[index]
 
@@ -172,7 +186,7 @@ def encode_bilevel(data: np.ndarray, stencil: bool) -> Encoded:
     ones = data < 128 if stencil else data >= 128
     h, w = ones.shape
     packed = np.packbits(ones, axis=1).tobytes()
-    out = Encoded(zlib.compress(packed, 9), dict(Filter=Name.FlateDecode, BitsPerComponent=1, Width=w, Height=h))
+    out = Encoded(zlib.compress(packed, 9), dict(Filter="/FlateDecode", BitsPerComponent=1, Width=w, Height=h))
     buf = io.BytesIO()
     Image.fromarray(ones).save(buf, "TIFF", compression="group4", tiffinfo={278: h})
     buf.seek(0)
@@ -183,10 +197,10 @@ def encode_bilevel(data: np.ndarray, stencil: bool) -> Encoded:
         if len(g4) < len(out.data) and tif.tag_v2.get(266, 1) == 1:
             # Pillow codes its 1 samples as black.
             out = Encoded(g4, dict(
-                Filter=Name.CCITTFaxDecode, BitsPerComponent=1, Width=w, Height=h,
-                DecodeParms=pikepdf.Dictionary(K=-1, Columns=w, Rows=h, BlackIs1=True)))
+                Filter="/CCITTFaxDecode", BitsPerComponent=1, Width=w, Height=h,
+                DecodeParms=dict(K=-1, Columns=w, Rows=h, BlackIs1=True)))
     if not stencil:
-        out.keys["ColorSpace"] = Name.DeviceGray
+        out.keys["ColorSpace"] = "/DeviceGray"
     return out
 
 
@@ -209,12 +223,12 @@ def make_stream(pdf: pikepdf.Pdf, old: pikepdf.Object, enc: Encoded, stencil: bo
     s = pikepdf.Stream(pdf, enc.data)
     s.Type, s.Subtype = Name.XObject, Name.Image
     for k, v in enc.keys.items():
-        s[f"/{k}"] = v
+        s[f"/{k}"] = pdf_value(v)
     if stencil:
         s.ImageMask = True
     else:
         space = enc.keys.get("ColorSpace")
-        channels = {"/DeviceGray": 1, "/DeviceRGB": 3}.get(str(space), 0) if isinstance(space, Name) else 0
+        channels = {"/DeviceGray": 1, "/DeviceRGB": 3}.get(space, 0) if isinstance(space, str) else 0
         if channels and keeps_colour_space(old, channels):
             s.ColorSpace = old.ColorSpace
     for k in ("/Interpolate", "/Intent", "/OC"):

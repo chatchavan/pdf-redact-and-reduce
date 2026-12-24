@@ -249,17 +249,18 @@ class Preview:
 
     def _keeps_space(self, space: str, enc: images.Encoded) -> bool:
         ref = self.doc.xref_object(int(space.split()[0])) if space.endswith(" R") and space[0].isdigit() else space
-        if "ICCBased" not in ref or enc.keys.get("ColorSpace") not in (Name.DeviceRGB, Name.DeviceGray):
+        if "ICCBased" not in ref or enc.keys.get("ColorSpace") not in ("/DeviceRGB", "/DeviceGray"):
             return False
         profile = int(ref.split("ICCBased")[1].split()[0])
         n = self.doc.xref_get_key(profile, "N")[1]
-        return n == ("3" if enc.keys["ColorSpace"] == Name.DeviceRGB else "1")
+        return n == ("3" if enc.keys["ColorSpace"] == "/DeviceRGB" else "1")
 
     def _encoded(self, x: int, enc: images.Encoded, space: str | None) -> None:
         self.doc.update_stream(x, enc.data, new=True, compress=False)
         self.doc.xref_set_key(x, "DecodeParms", "null")
         for k, v in enc.keys.items():
-            text = v.unparse().decode("latin-1") if isinstance(v, pikepdf.Object) else str(v)
+            text = images.pdf_value(v).unparse().decode("latin-1") if isinstance(v, (dict, list)) else str(v)
+            text = text.lower() if isinstance(v, bool) else text
             self.doc.xref_set_key(x, k, space if k == "ColorSpace" and space else text)
 
     def _write(self, x: int, obj: str, raw: bytes) -> None:
