@@ -48,3 +48,7 @@ uv sync
 ```
 
 Double-click `Ω build PDF Redact and Reduce.command` to build `dist/PDF Redact and Reduce.app` (about 240 MB), then drag it to `/Applications`.
+
+## License
+
+Copyright (C) 2026 Chat Wacharamanotham. Licensed under the [GNU AGPL-3.0](LICENSE), or (at your option) any later version. The app uses [PyMuPDF](https://github.com/pymupdf/PyMuPDF), which is also AGPL-3.0.
