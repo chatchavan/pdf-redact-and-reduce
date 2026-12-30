@@ -17,6 +17,7 @@ Drop a PDF on the window, or press ⌘O.
 | Select | V | click a mark to change, move, resize or delete it (⌫) |
 
 - **Marker:** what a mark leaves behind (black, white or coloured box, or nothing) and an optional label. New marks use the current settings, which are remembered. With a mark selected, the settings change that mark only.
+- **Copy the text under a mark:** right-click the mark → **Copy Text**. Greyed out when there is no text under it, e.g. on an image.
 - **Find text** (⌘F): type, press Return, then **Mark all**.
 - **Crop** applies to the current page. To use the same frame on more pages, select them in the strip on the left (⌘- or ⇧-click) and press **Apply to … selected pages**.
 - **Show the result on this page** runs the real removal on the page.

@@ -5,12 +5,13 @@ from __future__ import annotations
 from enum import Enum
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QBrush, QColor, QFont, QGuiApplication, QPainter, QPainterPath, QPen
+from PySide6.QtWidgets import QMenu
 
 from pdfrr.document import Document
 from pdfrr.engine.geometry import Box, apply
 from pdfrr.engine.redact import Mark, Style, ink_on, label_size
-from pdfrr.engine.textlayer import Char, line_boxes
+from pdfrr.engine.textlayer import Char, line_boxes, text_in
 from pdfrr.ui.page_view import ACCENT, CLICK_SLOP, PageView
 
 RED = QColor(215, 35, 35)
@@ -343,6 +344,23 @@ class MarkView(PageView):
                 text = self._word(i) if i >= 0 else []
             if any(not c.c.isspace() for c in text):
                 self._add(line_boxes(text), "text")
+
+    def contextMenuEvent(self, event) -> None:  # noqa: N802 - Qt override
+        if self.doc is None or not self.interactive or self._start is not None:
+            return
+        i = self._mark_at(self.mapToScene(event.pos()))
+        if i >= 0:
+            self._mark_menu(self.doc.state.marks[i]).popup(event.globalPos())
+
+    def _mark_menu(self, m: Mark) -> QMenu:
+        assert self.doc is not None
+        text = text_in(self.doc.chars(m.page), list(m.boxes)).strip()
+        menu = QMenu(self)
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        copy = menu.addAction("Copy Text")
+        copy.setEnabled(bool(text))
+        copy.triggered.connect(lambda: QGuiApplication.clipboard().setText(text))
+        return menu
 
     def _add(self, boxes: list[Box], kind: str) -> None:
         self.marks_added.emit([Mark(self.pno, tuple(boxes), self.style_now, kind)])

@@ -23,6 +23,7 @@ Use the Research methods deck.
 - [ ] **Image (I):** hovering outlines an image; clicking marks it.
 - [ ] **Marker:** set "Coloured box…" and pick a colour; set a label. The next mark uses both, earlier marks don't change.
 - [ ] **Select (V):** click a mark; change its look (only that one changes); move and resize an area mark; ⌫ deletes it.
+- [ ] Right-click a text mark → **Copy Text** → paste into a text editor: the marked words. The tool and the selection don't change.
 - [ ] Typing the letters t, r, i, c, v in **Label** and **Find text** types them and does not switch tools; ⌫ there does not delete a mark.
 - [ ] **Find (⌘F):** a word that occurs on several pages → Return → yellow matches → Mark all.
 - [ ] ⌘Z / ⇧⌘Z step back and forward through all of this.

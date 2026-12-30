@@ -5,8 +5,9 @@ import pikepdf
 import pymupdf
 import pytest
 from PySide6.QtCore import QPoint, QPointF, QSettings, Qt
+from PySide6.QtGui import QContextMenuEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
 
 from conftest import photo, png
 from pdfrr import worker
@@ -147,6 +148,40 @@ def test_select_restyle_move_delete_undo(window, rich_pdf, tmp_path):
     assert not window.doc.state.marks
     window._undo(False)
     assert len(window.doc.state.marks) == 1
+
+
+def test_right_click_copies_text(window, rich_pdf, tmp_path):
+    load(window, rich_pdf, tmp_path)
+    v, r = window.marks, window.redact_panel
+
+    def right_click(x, y):
+        p = at(v, x, y)
+        QApplication.sendEvent(v.viewport(), QContextMenuEvent(
+            QContextMenuEvent.Reason.Mouse, p, v.viewport().mapToGlobal(p)))
+        menu = QApplication.activePopupWidget()
+        if menu is None:
+            return None
+        assert isinstance(menu, QMenu)
+        (action,) = menu.actions()
+        result = action.text() if action.isEnabled() else "disabled"
+        action.trigger()
+        menu.close()  # deletes it
+        QApplication.processEvents()
+        return result
+
+    drag(v, (45, 55), (150, 76))  # across two lines
+    r.pick_tool(Tool.AREA)
+    drag(v, (300, 150), (350, 200))  # no text
+    state, clip = window.doc.state, QApplication.clipboard()
+    clip.setText("old")
+    assert right_click(325, 175) == "disabled" and right_click(200, 480) is None
+    assert clip.text() == "old"
+    assert right_click(60, 55) == "Copy Text"
+    first, second = clip.text().split("\n")
+    assert first.endswith("SECRET left and PUBLIC right"[1:]) and second.startswith("Second line")
+    assert window.doc.state == state and v.tool is Tool.AREA and v.selected == -1
+    r.result.setChecked(True)
+    assert right_click(60, 55) is None
 
 
 def test_search_and_mark_all(window, rich_pdf, tmp_path):
