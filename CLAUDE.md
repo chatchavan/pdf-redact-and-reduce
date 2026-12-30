@@ -31,3 +31,6 @@ Python 3.14 with uv, PySide6, pikepdf (content streams), PyMuPDF (rendering, tex
 
 ## Conventions
 - Design documents go in `docs-dev/`. Commit locally after each work package; don't push unless asked.
+
+## Wrap-up
+- /wrap auto: push
